@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="description" content="MP3・MP4・M4Aを端末内に保存してオフライン再生できるプレイヤー">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Random Media Player</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#202b42;--line:#33415d;--text:#f4f7ff;--muted:#a9b5ca;--accent:#7c9cff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a30,var(--bg) 55%);color:var(--text);font:16px system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+main{max-width:680px;margin:auto;padding:20px 16px calc(30px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px 0 18px}
+h1{font-size:22px;margin:0} .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:#cbd7ef}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0;box-shadow:0 8px 30px #0002}
+h2{font-size:14px;letter-spacing:.04em;margin:0 0 13px;color:#dce6fa}
+.add{display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 12px;border:2px dashed #526486;border-radius:14px;background:#10182a;text-align:center;cursor:pointer}
+.add strong{font-size:16px}.add small{color:var(--muted)}
+input[type=file]{display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px;font:inherit;font-size:13px;cursor:pointer}
+button:active{transform:scale(.98)}button.primary{background:var(--accent);border-color:var(--accent);color:#10182a;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+.art{height:150px;background:radial-gradient(circle at 50% 40%,#34476f,#11182a 70%);border-radius:14px;display:grid;place-items:center;font-size:54px;margin-bottom:13px;overflow:hidden}
+video{width:100%;max-height:280px;border-radius:12px;background:#000;margin:8px 0}
+audio{width:100%;margin:8px 0}
+.nowname{font-weight:700;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}
+.controls{display:flex;align-items:center;justify-content:center;gap:18px;margin:12px 0}
+.controls button{width:48px;height:48px;border-radius:50%;font-size:19px;padding:0}
+.controls .play{width:62px;height:62px;font-size:24px;background:var(--accent);color:#10182a;border:0}
+.toggles{display:flex;gap:8px}.toggles button{flex:1}
+.track{display:flex;align-items:center;gap:9px;background:#10182a;border:1px solid var(--line);border-radius:12px;padding:10px;margin:7px 0;min-width:0}
+.track.active{border-color:var(--accent);background:#1c2945}
+.track .info{flex:1;min-width:0}.track .name{font-size:13px;overflow-wrap:anywhere}.track .meta{font-size:11px;color:var(--muted);margin-top:3px}
+.track button{padding:7px 10px}.empty{text-align:center;color:var(--muted);padding:20px 4px;font-size:13px}
+select,input[type=text]{background:#10182a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.saveRow{display:flex;gap:8px}.saveRow input{flex:1;width:60%}
+.note{font-size:11px;line-height:1.6;color:var(--muted)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#e5ecff;color:#10182a;padding:10px 15px;border-radius:99px;font-size:12px;display:none;z-index:5;max-width:90%;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>♫ Random Media Player</h1><div class="sub">端末内保存・オフライン再生</div></div><span class="pill" id="net">確認中</span></header>
+
+<section class="card">
+<h2>メディアを追加</h2>
+<label class="add" for="files"><span style="font-size:30px">＋</span><strong>音楽・動画ファイルを選択</strong><small>MP3 / MP4 / M4A · 複数選択OK</small></label>
+<input id="files" type="file" accept=".mp3,.mp4,.m4a,audio/mpeg,audio/mp4,video/mp4" multiple>
+<div class="actions"><button id="clear">全ファイル削除</button><button id="export">リストを書き出す</button><label class="btn" for="importList">リストを読み込む</label><input id="importList" type="file" accept="application/json,.json"></div>
+<p class="note">追加したファイルは、このアプリの保存領域（IndexedDB）にコピーされます。保存容量は端末・ブラウザの空き容量に依存します。</p>
+</section>
+
+<section class="card">
+<h2>NOW PLAYING</h2>
+<div class="art" id="art">♫</div>
+<div class="nowname" id="nowname">まだ曲が選ばれていません</div>
+<div class="muted" id="nowmeta">0件登録済み</div>
+<audio id="audio" controls preload="metadata" hidden></audio>
+<video id="video" controls playsinline preload="metadata" hidden></video>
+<div class="controls">
+<button id="prev" aria-label="前へ">⏮</button>
+<button id="play" class="play" aria-label="再生">▶</button>
+<button id="next" aria-label="次へ">⏭</button>
+</div>
+<div class="toggles"><button id="shuffle" class="primary">🔀 シャッフル ON</button><button id="repeat">🔁 リピート OFF</button></div>
+</section>
+
+<section class="card">
+<h2>保存したプレイリスト</h2>
+<div class="saveRow"><input id="listName" type="text" placeholder="プレイリスト名"><button id="saveList" class="primary">保存</button></div>
+<div class="actions"><select id="savedLists" aria-label="保存済みリスト"><option value="">保存済みリストなし</option></select><button id="loadList">読み込み</button><button id="deleteList">削除</button></div>
+<p class="note">音源ファイルと再生リストはこの端末のブラウザ内に保存されます。</p>
+</section>
+
+<section class="card">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2>PLAYLIST</h2><span class="muted" id="count">0 files</span></div>
+<div id="tracks"><div class="empty">ファイルを追加してください</div></div>
+</section>
+<p class="note">オフライン利用の準備：このページを一度オンラインで開き、Chromeのメニューから「アプリをインストール」または「ホーム画面に追加」を選んでください。インストール後はホーム画面のアイコンから起動できます。LINEのトークにはこのページのURLを貼って共有できますが、初回読み込み・インストールには通信が必要です。</p>
+</main>
+<div id="toast" role="status"></div>
+<script src="./app.js"></script>
+</body></html>

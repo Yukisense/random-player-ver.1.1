@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Random Media Player",
+  "short_name": "Random Player",
+  "description": "MP3・MP4・M4Aを端末内保存してオフライン再生",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1020",
+  "theme_color": "#111827",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}
