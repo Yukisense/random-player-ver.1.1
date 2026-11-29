@@ -49,7 +49,7 @@ select,input[type=text]{background:#10182a;color:var(--text);border:1px solid va
 <section class="card">
 <h2>メディアを追加</h2>
 <label class="add" for="files"><span style="font-size:30px">＋</span><strong>音楽・動画ファイルを選択</strong><small>MP3 / MP4 / M4A · 複数選択OK</small></label>
-<input id="files" type="file" accept="audio/*,video/*,.mp3,.mp4,.m4a" multiple>
+<input id="files" type="file" accept="*/*" multiple>
 <div class="actions"><button id="clear">全ファイル削除</button><button id="export">リストを書き出す</button><label class="btn" for="importList">リストを読み込む</label><input id="importList" type="file" accept="application/json,.json"></div>
 <p class="note">追加したファイルは、このアプリの保存領域（IndexedDB）にコピーされます。保存容量は端末・ブラウザの空き容量に依存します。</p>
 </section>
